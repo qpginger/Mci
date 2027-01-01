@@ -15,9 +15,10 @@ jobs:
           PAID_SUB: ${{ secrets.PAID_SUB }}
           PAID_SUB2: ${{ secrets.PAID_SUB2 }}
         run: |
-          curl -fsSL "$PAID_SUB" -o p1.txt
+          get() { curl -fsSL --max-time 60 "$1" -o "$2" || { echo "FAILED: $3"; : > "$2"; }; }
+          get "$PAID_SUB" p1.txt PAID_SUB
+          get "$PAID_SUB2" p2.txt PAID_SUB2
           (base64 -d p1.txt 2>/dev/null || cat p1.txt) > p1d.txt
-          curl -fsSL "$PAID_SUB2" -o p2.txt
           (base64 -d p2.txt 2>/dev/null || cat p2.txt) > p2d.txt
           cat own.txt p1d.txt p2d.txt | grep -v '^$' | base64 -w0 > mci
       - name: Commit
