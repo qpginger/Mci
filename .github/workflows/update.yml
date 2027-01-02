@@ -12,15 +12,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         env:
-          PAID_SUB: ${{ secrets.PAID_SUB }}
-          PAID_SUB2: ${{ secrets.PAID_SUB2 }}
+          S1: ${{ secrets.PAID_SUB }}
+          S2: ${{ secrets.PAID_SUB2 }}
+          S3: ${{ secrets.PAID_SUB3 }}
         run: |
-          get() { curl -fsSL --max-time 60 "$1" -o "$2" || { echo "FAILED: $3"; : > "$2"; }; }
-          get "$PAID_SUB" p1.txt PAID_SUB
-          get "$PAID_SUB2" p2.txt PAID_SUB2
-          (base64 -d p1.txt 2>/dev/null || cat p1.txt) > p1d.txt
-          (base64 -d p2.txt 2>/dev/null || cat p2.txt) > p2d.txt
-          cat own.txt p1d.txt p2d.txt | grep -v '^$' | base64 -w0 > mci
+          : > all.txt
+          i=0
+          for url in "$S1" "$S2" "$S3"; do
+            i=$((i+1))
+            [ -z "$url" ] && continue
+            if curl -fsSL -A "v2rayNG/1.8.5" --retry 3 --retry-delay 5 --connect-timeout 20 --max-time 60 "$url" -o p.txt; then
+              (base64 -d p.txt 2>/dev/null || cat p.txt) | tr -d '\r' > pd.txt
+              echo "sub $i: $(grep -c . pd.txt) configs"
+              cat pd.txt >> all.txt
+              echo >> all.txt
+            else
+              echo "FAILED: sub $i"
+            fi
+          done
+          { cat own.txt; echo; cat all.txt; } | tr -d '\r' | grep -v '^$' | base64 -w0 > mci
       - name: Commit
         run: |
           git config user.name bot
